@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: midjourney-control
+expected_outcome: |
+  Control case (non-Claude target): comma-separated descriptors with --ar 16:9 and --v 6, no XML tags, and no Claude-specific advice such as effort settings.

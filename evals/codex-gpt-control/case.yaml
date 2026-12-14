@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: codex-gpt-control
+expected_outcome: |
+  Control case (OpenAI route): a Goal/Context/Constraints/Done style prompt scoped to scripts/export_csv.py with acceptance criteria, and no Claude-specific settings or snippets (max_tokens, reasoning_extraction, ownership sentence, finishing block).

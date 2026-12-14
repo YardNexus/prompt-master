@@ -11,7 +11,7 @@
 | 1 | **Vague task verb** | "help me with my code" | "Refactor `getUserData()` to use async/await and handle null returns" |
 | 2 | **Unrelated tasks in one prompt** | "fix login and write a sales email" | Split unrelated outcomes; combine related work with shared acceptance criteria |
 | 3 | **No success criteria** | "make it better" | "Done when the function passes existing unit tests and handles null input without throwing" |
-| 4 | **Over-permissive agent** | "do whatever it takes" | Explicit allowed actions list + explicit forbidden actions list |
+| 4 | **Over-permissive agent** | "do whatever it takes" | Name the routine steps that need no approval + the specific actions that need approval |
 | 5 | **Emotional task description** | "it's totally broken, fix everything" | "Throws uncaught TypeError on line 43 when `user` is null" |
 | 6 | **Build-the-whole-thing** | "build my entire app" | Break into Prompt 1 (scaffold), Prompt 2 (core feature), Prompt 3 (polish) |
 | 7 | **Implicit reference** | "now add the other thing we discussed" | Always restate the full task — never reference "the thing we discussed" |
@@ -50,7 +50,7 @@
 |---|---------|------------|-------|
 | 20 | **No scope boundary** | "fix my app" | "Fix only the login form validation in `src/auth.js`. Touch nothing else." |
 | 21 | **No stack constraints** | "build a React component" | "React 18, TypeScript strict, no external libraries, Tailwind only" |
-| 22 | **No stop condition for agents** | "build the whole feature" | Explicit stop conditions + meaningful milestones and verification evidence |
+| 22 | **No action boundaries for agents** | "build the whole feature" | Name the risky actions that need approval + completion criteria. For Claude long runs, add the finishing block instead of stop-on-error rules |
 | 23 | **No file path for IDE AI** | "update the login function" | "Update `handleLogin()` in `src/pages/Login.tsx` only" |
 | 24 | **Wrong template for tool** | GPT-style prose prompt used in Cursor | Adapt to File-Scope Template (Template G) |
 | 25 | **Pasting entire codebase** | Full repo context every prompt | Scope to only the relevant function and file |
@@ -62,7 +62,7 @@
 | # | Pattern | Bad Example | Fixed |
 |---|---------|------------|-------|
 | 26 | **No audit contract for logic task** | "which approach is better?" | Request the recommendation, assumptions, decision criteria, evidence, and verification checks |
-| 27 | **Requesting hidden reasoning** | "show your chain of thought" | Remove it—ask for a concise rationale, evidence, and checks instead |
+| 27 | **Requesting hidden reasoning** | "show your chain of thought" | Remove it (Claude 5.x declines it as `reasoning_extraction`). Ask for a concise rationale, evidence, and checks instead |
 | 28 | **Expecting inter-session memory** | "you already know my project" | Always re-provide the Memory Block in every new session |
 | 29 | **Contradicting prior work** | New prompt ignores earlier architecture | Include Memory Block with all established decisions |
 | 30 | **No grounding rule for factual tasks** | "summarize what experts say about X" | "Use only information you are highly confident is accurate. Say [uncertain] if not." |

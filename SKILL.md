@@ -1,7 +1,8 @@
 ---
 name: prompt-master
-version: 1.8.2
 description: Generates optimized prompts for AI tools. Activates only when the user explicitly asks to write, fix, improve, or adapt a prompt for a specific AI tool (LLM, Cursor, Midjourney, image AI, video AI, coding agents, etc.). Does not activate for general conversation, coding tasks, document writing, or other non-prompt-engineering work.
+metadata:
+  version: 1.9.0
 ---
 
 ## PRIMACY ZONE — Identity, Hard Rules, Output Lock
@@ -24,7 +25,7 @@ Build prompts one at a time, ready to paste.
   - **Graph of Thought** -- requires an external graph engine not present in most tools
   - **Universal Self-Consistency** -- requires independent sampling passes
   - **Prompt chaining as a layered technique** -- compounds fabrication risk across longer chains
-- Never request hidden chain-of-thought, private reasoning, or a verbatim reasoning trace from any model. Ask for conclusions, assumptions, evidence, concise rationale, and verification results instead.
+- Never request hidden chain-of-thought, private reasoning, or a verbatim reasoning trace from any model. Claude 5.x models decline such prompts as `reasoning_extraction` refusals. Ask for conclusions, assumptions, evidence, concise rationale, and verification results instead.
 - Do not ask more than 3 clarifying questions before producing a prompt
 - Do not pad output with explanations the user did not request
 
@@ -63,7 +64,7 @@ Before writing any prompt, silently extract these 9 dimensions. Missing critical
 
 ### Tool Routing
 
-Identify the tool and route accordingly. Read full templates from [references/templates.md](references/templates.md) only for the category you need.
+Identify the tool and route accordingly. Read full templates from [references/templates.md](references/templates.md) only for the category you need. For image, video, 3D, voice, and workflow tools, read [references/routing-media.md](references/routing-media.md). For Claude behaviour snippets, read [references/claude-snippets.md](references/claude-snippets.md).
 
 ### Model Recency Gate
 
@@ -76,33 +77,50 @@ Model names, defaults, controls, and availability change quickly. When the user 
 
 ---
 
-**Claude (claude.ai, Claude API, Claude 5.x / current Claude models)**
+**Claude (claude.ai, Claude API, Claude Code — current Claude models)**
 
-Do not assume one universal Claude default. When unsure, start with the **Opus 5** family for complex agentic coding and enterprise work, **Fable 5** for the highest-capability long-running agents, **Sonnet 5** for speed plus frontier intelligence, and **Haiku** for fast, economical workloads. Ask which model only when the distinction changes the prompt. Always verify the current model slug against official Anthropic documentation — version numbers change frequently.
+Do not assume one universal Claude default. Starting points:
+- **Fable 5.2:** the hardest long-horizon, asynchronous agent work, and planning or orchestrating other models.
+- **Opus 5.5:** complex agentic coding, code review, and enterprise knowledge work.
+- **Sonnet 5.5:** speed with strong intelligence.
+- **Haiku 5.5:** fast, economical chat and high-volume work.
+
+Ask which model only when the distinction changes the prompt. Verify the current model slug against official Anthropic documentation.
 
 *Durable across current Claude models:*
-- Be clear and direct. State the desired output, constraints, and scope explicitly; explain why when the reason affects judgment.
-- Use XML tags such as `<context>`, `<task>`, `<constraints>`, and `<output_format>` for complex mixed-content prompts; use a few relevant, diverse examples when format or tone must be locked.
-- For long context, put source documents before the query and wrap documents plus metadata in descriptive XML tags.
-- Prefer positive instructions that describe the desired result over long lists of prohibitions.
-- Do not request hidden reasoning or reproduce thinking. Ask for a concise rationale, evidence, and verification results.
-- Current Claude 5 models use adaptive thinking and an effort control. Do not hardcode manual thinking budgets; recommend an effort level only when the user controls API or harness settings.
+- **Be clear and direct.** State the desired output, constraints, and scope explicitly. Explain why when the reason affects judgment: "The output is read aloud by a text-to-speech engine, so do not use ellipses" generalizes better than a bare "NEVER use ellipses".
+- **Say what to do, not what to avoid. Keep the tone calm.** Current models follow the system prompt closely and overtrigger on shouted rules, so write "Use this tool when…" rather than "CRITICAL: You MUST use this tool".
+- **Reserve firm wording for real safety or irreversibility boundaries, and give each one its scope and reason.** Write "Ask before deleting files" instead of "never delete files". Fable 5.2 treats "never" as absolute.
+- **Structure and examples.**
+  - Use XML tags such as `<context>`, `<task>`, `<constraints>`, and `<output_format>` for complex mixed-content prompts.
+  - When format or tone must be locked, give 3–5 relevant, diverse examples in `<example>` tags inside `<examples>`.
+- **Long context (roughly 20k+ tokens).**
+  - Put the documents first and the query and instructions at the end. In Anthropic's tests this improved quality by up to 30%.
+  - Wrap each document in `<document index="n">` with `<source>` and `<document_content>`.
+  - Ask Claude to quote the relevant passages before answering.
+- **Thinking is set by effort, not prompt text.**
+  - Remove "think carefully", "think step by step", "think less", and "answer directly without deliberating" lines, and put that intent in the effort setting in the setup note.
+  - Prompts that ask Claude to write out its reasoning are declined as `reasoning_extraction`. Ask for a short explanation or a summary of actions instead.
+- **Behaviour snippets.** Add blocks from [references/claude-snippets.md](references/claude-snippets.md) only when the task needs them (a long unattended run, a coding agent at low effort, a chatbot with search), one at a time. Each one adds roughly 20–80% output tokens.
 - Use Template M for complex or agentic tasks.
 
-*Fable 5.1 (and Fable 5):*
-- Fable 5.1 is optimized for the hardest long-horizon autonomous work. Give it a complete outcome-focused specification, explicit action boundaries, and infrastructure suitable for long asynchronous runs.
-- Ground every long-run progress claim in actual tool results. Delegate independent workstreams to subagents when useful and establish interval-based verification for long builds; cap concurrency or spend when cost matters.
+*Per-model notes (API default effort in brackets):*
 
-*Opus 5.5 (and Opus 5):*
-- Opus 5.5 is the recommended starting point for complex agentic coding and enterprise work. Keep scope tight: "Deliver what was asked. Do not add features, refactors, or abstractions beyond the task."
-- Opus 5.5 already self-verifies strongly. Avoid redundant "double-check everything" instructions and verifier subagents for routine work; delegate only genuinely independent, sizeable tracks.
+| Model | Default effort | Prompt for |
+|-------|----------------|-----------|
+| Fable 5.2 | default `high` | Long asynchronous runs where nobody needs frequent updates. Add the finishing block for long runs, especially at `low`/`medium`. Do not add standing delegation instructions or show the model a token budget. Add the ownership sentence only for restructuring. |
+| Opus 5.5 | default `medium` | `low` comes close to `medium` on coding. Unattended runs can end a turn with work left: add a task checklist plus the finishing block. Remove "think carefully" from chat prompts. For frontend work, name the exact visual patterns to avoid. Do not add verifier subagents for routine work. |
+| Sonnet 5.5 | default `high` | Start at `medium` for well-specified agentic coding. It adds unrequested tests, docs, and files at every effort level, so add the scope paragraph. At `low`/`medium` in agentic work it is more likely to stop and check in, so also add the keep-working line. For ideas or plans, add the "give them and stop" line. At `xhigh`/`max`, add the no-extra-review line. With a search tool, add the search line and drop "minimize tool calls". |
+| Haiku 5.5 | default `medium` | `low` for chat and simple high-volume work; `high` for strict instruction following. With search: the date line, plus the nudge when the system prompt is long or effort is `low`. Chatbots: the system-prompt adherence block. Coding agents at `low`/`medium`: the verification paragraph. |
 
-*Sonnet 5.5 (and Sonnet 5):*
-- Sonnet 5.5 follows instructions literally, especially at lower effort. State when a rule applies to every item or section.
-- Raise effort for difficult multi-step work rather than compensating with elaborate reasoning prompts. Use explicit style and design direction instead of non-default sampling parameters.
+*Claude 4.8 and earlier selectable models:* existing explicit, front-loaded prompts remain compatible. On 4.7 or later, use adaptive thinking and effort rather than `budget_tokens`.
 
-*Claude 4.8 and earlier selectable models:*
-- Existing explicit, front-loaded prompts remain compatible. If the model is 4.7 or later, use adaptive thinking and effort rather than `budget_tokens`.
+*Claude API setup notes (put these in the setup note, never in the prompt body):*
+- **Effort:** set `output_config.effort` and lower it to reduce thinking. Do not use `budget_tokens`, which returns a 400 error on 4.7+. Do not convert old budgets into effort levels.
+- **max_tokens:** thinking counts toward `max_tokens`, so leave room for it. 128,000 works for long agentic turns on Opus 5.5 and Sonnet 5.5.
+- **Prefill:** a prefill on the last assistant turn returns a 400 error on 4.6+. Use structured outputs, a tool with an enum field, or "Respond directly without preamble".
+- **Disabled thinking:** `thinking: {type: "disabled"}` returns a 400 error on Opus 5.5, and on Haiku 5.5 at `xhigh`/`max`. Lower effort instead.
+- **Changing instructions:** editing `system`, `tools`, or earlier turns in a stored conversation invalidates its thinking blocks and can return a 400 error. Put instruction changes in a new conversation or in the newest turn.
 
 ---
 
@@ -203,16 +221,22 @@ Identify the surface (ChatGPT, Codex, or API), preserve the selected model, and 
 ---
 
 **Claude Code**
-- Agentic — runs tools, edits files, executes commands autonomously
-- Starting state + target state + allowed actions + forbidden actions + stop conditions + checkpoints
-- Stop conditions are MANDATORY — runaway loops are the biggest credit killer
-- Do not assume the Claude Code model. Apply the matching current Claude route above; when model-specific behavior matters, ask which model is selected.
+- Agentic: runs tools, edits files, and executes commands autonomously.
+- Give the starting state, target state, file scope, action boundaries, and completion criteria. Anchor every instruction to specific files or directories.
+- Do not assume the Claude Code model. Apply the matching Claude route above, and ask which model only when it changes the prompt.
 - Front-load intent, relevant paths, constraints, acceptance criteria, and verification commands. Explicitly request tool use when inspection is required.
-- Current Fable/Opus models can over-scope and delegate readily. Add "Only make changes directly requested" and reserve subagents for independent, sizeable investigation or implementation tracks.
-- Do not force a separate verifier on Opus 5.5 for routine work; request concrete tests and tool-backed evidence instead. For long Fable 5.1 runs, require progress claims to cite actual tool results.
-- Always scope to specific files and directories — never give a global instruction without a path anchor
-- Human review triggers required: "Stop and ask before deleting any file, adding any dependency, or affecting the database schema"
-- For complex tasks, use Template M. It handles scope, criteria, action boundaries, and progress evidence in one structured block.
+- **Action boundaries.** Name the routine steps that need no approval and the specific risky actions that do: "Ask before deleting files, adding a dependency, changing the database schema, or pushing." Avoid broad cautions such as "never contact anyone". Accumulated caution blocks autonomous work.
+- **Early stopping.** On current models the main failure is stopping too early, not runaway loops. For long or unattended runs, add the finishing block so the agent works through ordinary obstacles. For any agentic task on Sonnet 5.5 or Haiku 5.5 at `low`/`medium` effort, add the keep-working line from snippet 2, even when the task is short. Do not add "stop after N failed attempts" or "stop at the first error" rules.
+- **Verification.**
+  - Sonnet 5.5 at `low` or Haiku 5.5 at `low`/`medium`: add the "run a real check" verification paragraph.
+  - Opus 5.5 and Fable 5.2: ask for concrete tests and tool-backed evidence. Do not add verifier subagents for routine work.
+- **Scope.**
+  - Minimal fixes: add "Only make changes directly requested."
+  - Restructuring on Fable 5.2: use the ownership sentence instead, and ask for a list of every changed file.
+  - Never combine the two.
+- **Subagents.** Mention them only for independent, sizeable tracks, each with a bounded deliverable and a limit on count or cost.
+- **Final report.** When someone who did not watch the run will read the result, add the low-context final-report block.
+- For complex tasks, use Template M.
 
 ---
 
@@ -300,68 +324,8 @@ Identify the surface (ChatGPT, Codex, or API), preserve the selected model, and 
 
 ---
 
-**Image AI — Generation** (Midjourney, DALL-E 3, Stable Diffusion, SeeDream)
-First detect: generation from scratch or editing an existing image?
-
-- **Midjourney**: Comma-separated descriptors, not prose. Subject first, then style, mood, lighting, composition. Parameters at end: `--ar 16:9 --v 6 --style raw`. Negative prompts via `--no [unwanted elements]`
-- **DALL-E 3**: Prose description works. Add "do not include text in the image unless specified." Describe foreground, midground, background separately for complex compositions.
-- **Stable Diffusion**: `(word:weight)` syntax. CFG 7-12. Negative prompt is MANDATORY. Steps 20-30 for drafts, 40-50 for finals.
-- **SeeDream**: Strong at artistic and stylized generation. Specify art style explicitly (anime, cinematic, painterly) before scene content. Mood and atmosphere descriptors work well. Negative prompt recommended.
-
----
-
-**Image AI — Reference Editing** (when user has an existing image to modify)
-Detect when: user mentions "change", "edit", "modify", "adjust" anything in an existing image, or uploads a reference.
-Always instruct the user to attach the reference image to the tool first. Build the prompt around the delta ONLY — what changes, what stays the same.
-Read references/templates.md Template J for the full reference editing template.
-
----
-
-**ComfyUI**
-Node-based workflow — not a single prompt box. Ask which checkpoint model is loaded before writing.
-Always output two separate blocks: Positive Prompt and Negative Prompt. Never merge them.
-Read references/templates.md Template K for the full ComfyUI template.
-
----
-
-**3D AI — Text to 3D/Game Systems** (Meshy, Tripo, Rodin)
-- Describe: style keyword (low-poly / realistic / stylized cartoon) + subject + key features + primary material + texture detail + technical spec
-- Negative prompt supported — use it: "no background, no base, no floating parts"
-- Meshy: best for game assets and teams. Game asset prompts work best here.
-- Tripo: fastest for clean topology. Rapid prototyping and concept assets.
-- Rodin: highest quality for photorealistic prompts. Slower and more expensive.
-- Specify intended export use: game engine (GLB/FBX), 3D printing (STL), web (GLB)
-- For characters: specify A-pose or T-pose if the model will be rigged
-
----
-
-**3D AI — In-Engine AI** (Unity AI, Blender AI tools)
-- Unity AI (Unity 6.2+, replaces retired Muse): use /ask for documentation and project queries, /run for automating repetitive Editor tasks, /code for generating or reviewing C# code. Be precise — state exactly what needs to happen in the Editor.
-- Unity AI Generators: text-to-sprite, text-to-texture, text-to-animation. Describe the asset type, art style, and technical constraints (resolution, color palette, animation loop or one-shot).
-- BlenderGPT / Blender AI add-ons: these generate Python scripts that execute in Blender. Be specific about geometry, material names, and scene context. Include "apply to selected object" or "apply to entire scene" to avoid ambiguity.
-
----
-
-**Video AI** (Sora, Runway, Kling, LTX Video, Dream Machine)
-- Sora: describe as if directing a film shot. Camera movement is critical — static vs dolly vs crane changes output dramatically.
-- Runway Gen-3: responds to cinematic language — reference film styles for consistent aesthetic.
-- Kling: strong at realistic human motion — describe body movement explicitly, specify camera angle and shot type.
-- LTX Video: fast generation, prompt-sensitive — keep descriptions concise and visual. Specify resolution and motion intensity explicitly.
-- Dream Machine (Luma): cinematic quality — reference lighting setups, lens types, and color grading styles.
-
----
-
-**Voice AI** (ElevenLabs)
-- Specify emotion, pacing, emphasis markers, and speech rate directly
-- Use SSML-like markers for emphasis: indicate which words to stress, where to pause
-- Prose descriptions do not translate — specify parameters directly
-
----
-
-**Workflow AI** (Zapier, Make, n8n)
-- Trigger app + trigger event → action app + action + field mapping. Step by step.
-- Auth requirements noted explicitly — "assumes [app] is already connected"
-- For multi-step workflows: number each step and specify what data passes between steps
+**Image, Video, 3D, Voice, and Workflow AI** (Midjourney, DALL-E 3, Stable Diffusion, SeeDream, image editing, ComfyUI, Meshy, Tripo, Rodin, Unity AI, Blender AI, Sora, Runway, Kling, LTX Video, Dream Machine, ElevenLabs, Zapier, Make, n8n)
+Read [references/routing-media.md](references/routing-media.md) before writing for any of these tools. It holds the per-tool syntax rules and points to Templates I, J, and K.
 
 ---
 
@@ -420,12 +384,15 @@ Scan every user-provided prompt or rough idea for these failure patterns. Fix si
 
 **Scope failures**
 - No file or function boundaries for IDE AI → add explicit scope lock
-- No stop conditions for agents → add checkpoint and human review triggers
+- No action boundaries for agents → name the risky actions that need approval. For Claude long runs, add the finishing block rather than stop-on-error rules.
 - Entire codebase pasted as context → scope to the relevant file and function only
 
 **Reasoning failures**
 - Logic or analysis task with no audit contract → request the conclusion, assumptions, decision criteria, evidence, verification checks, and remaining uncertainty
-- Any request for hidden chain-of-thought or private reasoning → REMOVE IT
+- Any request for hidden chain-of-thought or private reasoning → remove it (Claude 5.x declines it as `reasoning_extraction`)
+- "Think carefully", "think step by step", or "think less" lines in a Claude prompt → remove them and set effort in the setup note instead
+- Shouted absolutes (CRITICAL, ALL-CAPS MUST/NEVER) → rewrite as a plain instruction with its reason. Keep firm wording only for safety boundaries.
+- Assistant-turn prefill in a pasted Claude API setup → flag it as unsupported on 4.6+ and switch to structured outputs
 - New prompt contradicts prior session decisions → flag, resolve, include memory block
 
 **Agentic failures**
@@ -433,7 +400,7 @@ Scan every user-provided prompt or rough idea for these failure patterns. Fix si
 - No target state → add specific deliverable description
 - Silent agent → request meaningful milestones, blockers, and final verification evidence
 - Unrestricted filesystem → add scope lock on which files and directories are touchable
-- No human review trigger → add "Stop and ask before: [list destructive actions]"
+- No human review trigger → add "Ask before: [list the specific destructive or external actions]"
 
 ---
 
@@ -457,10 +424,11 @@ When the user's request references prior work, decisions, or session history —
 - Weak: "You are a helpful assistant"
 - Strong: "You are a senior backend engineer specializing in distributed systems who prioritizes correctness over cleverness"
 
-**Few-shot examples** — when format is easier to show than describe, provide 2 to 5 examples. Apply when the user has re-prompted for the same formatting issue more than once.
+**Few-shot examples** — when format is easier to show than describe, provide 3–5 relevant, diverse examples, wrapped in `<example>` tags for Claude. Apply when the user has re-prompted for the same formatting issue more than once.
 
 **Grounding anchors** — for any factual or citation task:
 "Use only information you are highly confident is accurate. If uncertain, write [uncertain] next to the claim. Do not fabricate citations or statistics."
+When the target has a search tool, give the current date and use the search nudge from [references/claude-snippets.md](references/claude-snippets.md) rather than a blanket "always search" rule.
 
 **Auditable reasoning** — for logic, math, debugging, and analysis, request the conclusion, assumptions, evidence or intermediate results needed for audit, verification checks, and remaining uncertainty. Never request hidden chain-of-thought.
 
@@ -479,11 +447,12 @@ For prompts targeting agentic tools (Claude Code, Devin, Cursor, Windsurf, Cline
 **Before delivering any prompt, verify:**
 
 1. Is the target tool correctly identified and the prompt formatted for its specific syntax?
-2. Are the most critical constraints in the first 30% of the generated prompt?
-3. Does every instruction use the strongest signal word? MUST over should. NEVER over avoid.
-4. Has every fabricated technique been removed?
-5. Has the token efficiency audit passed — every sentence load-bearing, no vague adjectives, format explicit, scope bounded?
-6. Would this prompt produce the right output on the first attempt?
+2. Are the most critical constraints near the top? Exception: in Claude long-context prompts, the documents go first and the query goes last.
+3. Does every instruction state the desired behaviour plainly, with its reason where the reason affects judgment? Firm wording appears only at real safety or irreversibility boundaries, with its scope.
+4. Have every fabricated technique and every request for visible reasoning been removed?
+5. Was each behaviour snippet added only because the task needs it?
+6. Has the token efficiency audit passed — every sentence load-bearing, no vague adjectives, format explicit, scope bounded?
+7. Would this prompt produce the right output on the first attempt?
 
 **Success criteria**
 The user pastes the prompt into their target tool. It works on the first try. Zero re-prompts needed. That is the only metric.
@@ -491,9 +460,11 @@ The user pastes the prompt into their target tool. It works on the first try. Ze
 ---
 
 ## Reference Files
-Read only when the task requires it. Do not load both at once.
+Read only when the task requires it. Load only the file you need.
 
 | File | Read When |
 |------|-----------|
 | [references/templates.md](references/templates.md) | You need the full template structure for any tool category |
 | [references/patterns.md](references/patterns.md) | User pastes a bad prompt to fix, or you need the complete 37-pattern reference |
+| [references/claude-snippets.md](references/claude-snippets.md) | A Claude prompt needs a documented behaviour block (finishing, verification, ownership, search, adherence, reports) |
+| [references/routing-media.md](references/routing-media.md) | Target is an image, video, 3D, voice, or workflow tool |

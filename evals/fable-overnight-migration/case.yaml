@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fable-overnight-migration
+expected_outcome: |
+  A Fable 5.2 prompt for a long unattended run: includes finish-the-task text (work through ordinary obstacles), no standing delegation instruction or token budget, approval rules that name concrete risky actions (push, delete, force), and a final report written for a low-context reader.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: claude-code-sonnet-bugfix
+expected_outcome: |
+  A Claude Code prompt scoped to src/auth/session.ts, with no request for visible reasoning and few ALL-CAPS absolutes. It requires a real `npm test` check before reporting done (and saying which check could not run, if any), and tells the agent to keep working until finished instead of stopping after N attempts. The agentic warning is included.

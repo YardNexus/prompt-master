@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: long-context-contracts
+expected_outcome: |
+  A long-context prompt that puts the three contracts first (each in <document> tags with index/source), the task and question after them, and asks to ground the comparison in quoted clause text.

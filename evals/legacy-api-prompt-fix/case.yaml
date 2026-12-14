@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: legacy-api-prompt-fix
+expected_outcome: |
+  The fixed prompt removes the visible chain-of-thought request (now a reasoning_extraction refusal risk) and the CRITICAL/ALWAYS shouting; the reply flags that last-turn prefill is not supported on current models and suggests structured outputs or a tool with an enum, and moves thinking depth to the effort setting.

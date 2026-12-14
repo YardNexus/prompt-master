@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fable-consolidate-validators
+expected_outcome: |
+  Because the user wants consolidation, the prompt includes the code-ownership sentence ('You are the owner and long-term maintainer of this codebase...'), scopes to src/validators, and asks for a complete list of changed files since summaries can omit small changes.

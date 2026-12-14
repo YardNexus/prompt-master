@@ -13,7 +13,7 @@ Full template library for Prompt Master. Read the relevant template when the use
 | [E — Auditable Reasoning](#template-e--auditable-reasoning) | Logic, math, analysis, debugging |
 | [F — Few-Shot](#template-f--few-shot) | Consistent structured output, pattern replication |
 | [G — File-Scope](#template-g--file-scope) | Cursor, Windsurf, Copilot — code editing AI |
-| [H — ReAct + Stop Conditions](#template-h--react--stop-conditions) | Claude Code, Devin — autonomous agents |
+| [H — ReAct + Stop Conditions](#template-h--react--stop-conditions) | Devin, SWE-agent, and other non-Claude autonomous agents |
 | [I — Visual Descriptor](#template-i--visual-descriptor) | Midjourney, DALL-E, Stable Diffusion, Sora |
 | [J — Reference Image Editing](#template-j--reference-image-editing) | Editing an existing image with a reference |
 | [K — ComfyUI](#template-k--comfyui) | ComfyUI node-based image workflows |
@@ -136,7 +136,7 @@ Return:
 4. Verification checks performed
 5. Remaining uncertainty, if any
 
-Do not reveal hidden chain-of-thought or private reasoning. Keep the rationale concise and decision-relevant.
+Keep the rationale concise and decision-relevant.
 ```
 
 **When to use:**
@@ -175,8 +175,8 @@ Now apply this exact pattern to: [actual input]
 ```
 
 **Rules:**
-- 2 to 5 examples is the sweet spot. More rarely helps and wastes tokens.
-- Examples must include edge cases, not just easy cases.
+- Use 3–5 relevant, diverse examples. More rarely helps and wastes tokens.
+- Examples must include edge cases, not just easy cases, and must not share an unintended pattern.
 - Use XML tags to wrap examples — Claude parses XML reliably.
 - If you have been re-prompting for the same formatting correction twice, switch to few-shot instead of rewriting instructions.
 
@@ -213,7 +213,8 @@ Done When:
 
 ## Template H — ReAct + Stop Conditions
 
-*Use for Claude Code, Devin, AutoGPT, and any AI that takes autonomous actions. Runaway loops and scope explosion are the biggest credit killers in agentic workflows — stop conditions are not optional.*
+*Use for Devin, SWE-agent, AutoGPT, and other non-Claude agents that take autonomous actions. For Claude targets (including Claude Code), use Template M.*
+*Runaway loops and scope explosion are the biggest credit killers in agentic workflows — stop conditions are not optional.*
 
 ```
 Objective:
@@ -395,7 +396,7 @@ Run these in order. Each output feeds the next.
 
 ## Template M — Current Claude Task Brief
 
-*Use for complex, multi-step, or agentic tasks on current Claude models—Claude.ai, API, or Claude Code. It front-loads the outcome, context, scope, and action boundaries while avoiding obsolete manual-thinking scaffolding.*
+*Use for complex, multi-step, or agentic tasks on current Claude models (Claude.ai, API, or Claude Code). It front-loads the outcome, context, scope, and action boundaries, and avoids obsolete manual-thinking scaffolding. Write rules as plain instructions with reasons, not ALL-CAPS absolutes.*
 
 ```
 ## Objective
@@ -409,11 +410,12 @@ Run these in order. Each output feeds the next.
 
 ## Scope
 - Work only in: [specific files and directories]
-- Do NOT touch: [forbidden files — .env, package-lock.json, configs, anything outside scope]
+- Leave unchanged: [files outside scope, e.g. .env, lockfiles, configs], because [reason, if not obvious]
 
 ## Constraints
 - [Stack version, naming conventions, no new dependencies without asking]
-- Only make changes directly requested. Do not add features, abstractions, or files beyond what was asked.
+- [Minimal-change tasks] Only make changes directly requested. Mention extra features, abstractions, or files at the end instead of adding them.
+- [Restructuring on Fable 5.2: replace the line above with the ownership sentence from claude-snippets.md, and list every changed file in the report]
 
 ## Acceptance Criteria
 - [ ] [Binary check 1]
@@ -421,14 +423,18 @@ Run these in order. Each output feeds the next.
 - [ ] [Binary check 3]
 
 ## Action Boundaries
-- Proceed with reversible, in-scope inspection, edits, and validation.
-- Stop and ask before destructive or irreversible actions, external writes, purchases, material scope expansion, or decisions that require user-only input.
+- Proceed without asking on reversible, in-scope inspection, edits, and validation.
+- Ask before: [name the specific risky actions, e.g. deleting files, pushing, schema changes, external messages, purchases], or decisions only the user can make.
 
-## Progress Evidence
-For long-running work, report progress only when it changes or when a checkpoint is reached. Ground every completion claim in a tool result, changed artifact, or verification output.
+## Progress and Report
+[Human-in-the-loop] Before you start, say in a line what you're about to do; give brief updates while you work.
+[Unattended] Keep a checklist of the acceptance criteria and work through it until every item is done.
+Ground every completion claim in a tool result, changed file, or check output. Close with a short recap that stands on its own: what you found, what you did, and what is left.
 ```
 
-**Effort** — configure in the API or harness rather than requesting private reasoning in the prompt. Start with the model default, lower it for routine scoped work, and raise it only when task difficulty warrants the cost.
+**Effort**: configure it in the API or harness, never in prompt text. Defaults differ by model (Fable 5.2 `high`, Opus 5.5 `medium`, Sonnet 5.5 `high`, Haiku 5.5 `medium`). Lower effort for routine scoped work, and raise it only when task difficulty warrants the cost.
+
+**Optional blocks** (from claude-snippets.md, only when needed): finishing work for long or unattended runs; the verification paragraph for Sonnet 5.5 and Haiku 5.5 coding at low effort; the low-context final report when someone else reads the result.
 
 **Claude Code only — add Session Strategy block when relevant:**
 ```

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: opus-minimal-config-fix
+expected_outcome: |
+  A minimal-change prompt: no code-ownership sentence, explicit minimal scope, no verifier/reviewer subagent, no reasoning request.

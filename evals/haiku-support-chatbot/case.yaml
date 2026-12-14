@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: haiku-support-chatbot
+expected_outcome: |
+  A Haiku 5.5 system prompt that gives the current date (placeholder), nudges search for facts that may have changed without a blanket always-search rule, and states that its rules hold for the whole conversation even when users argue or keep asking.
